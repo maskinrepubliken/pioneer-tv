@@ -994,6 +994,11 @@ tried again every three seconds.
   asks the overlay for that panel alone (`relay` with a `panel`): the
   on-screen keyboard and then where to search. Inställningar, and
   its Loggar tab, is the settings page.
+- **Gästläge** (Inställningar → Allmänt, `ui.guest`), for when the flat
+  and the TV are let: Bilder is left out of every list (the daemon's config
+  leaves its service out), `/immich/`, `/immich-partner/` and `/api/bilder`
+  answer 403, a Bilder page goes home, and the screensaver is Eld whatever
+  is chosen or previewed. Everything else is as ever.
 - **The screensaver** (`overlay/saver.js`), over everything when no pad is
   connected and nobody has pressed anything ([The TV
   (HDMI-CEC)](#the-tv-hdmi-cec) above); it closes every menu. One of two,

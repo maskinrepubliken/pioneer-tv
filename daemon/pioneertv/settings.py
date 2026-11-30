@@ -22,6 +22,7 @@ SCHEMA: list[dict] = [
     {
         "id": "general", "title": "Allmänt",
         "fields": [
+            {"path": "ui.guest", "type": "bool", "label": "Gästläge: inga bilder, och skärmsläckaren är Eld"},
             {"path": "ui.screensaver", "type": "choice", "label": "Skärmsläckare",
              "options": [["labyrint", "Labyrint"], ["eld", "Eld"]]},
             {"path": "ui.home_minutes", "type": "number", "label": "Gå hem efter, utan knapptryck (0 = aldrig)", "min": 0, "max": 120, "step": 1, "unit": "min"},

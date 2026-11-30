@@ -29,8 +29,9 @@ window.PioneerTV = window.PioneerTV || {};
   let chosen = null;                    // as(): the catalogue's choice over the settings'
   let once = null;                      // show(kind): a preview's, this time only
   const wanted = () => {
-    if (chosen || once) return chosen || once;
     const ui = (M.bridge.state.config && M.bridge.state.config.ui) || {};
+    if (ui.guest) return 'eld';         // gästläge: no pictures, on the walls neither
+    if (chosen || once) return chosen || once;
     return ui.screensaver === 'eld' ? 'eld' : 'labyrint';
   };
 

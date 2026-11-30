@@ -158,10 +158,22 @@ class Server:
         return web.FileResponse(WEB_DIR / "settings.html")
 
     # ------------------------------------------------------------ websocket
+    def guest(self) -> bool:
+        """Gästläge (ui.guest): the box lent out; Bilder is neither listed
+        nor served, and the screensaver is Eld (saver.js)."""
+        return bool(self.cfg.get("ui", {}).get("guest"))
+
+    def shown_services(self) -> list:
+        """The services the pages list: all, but Bilder in gästläge."""
+        services = self.cfg["services"]
+        if self.guest():
+            services = [s for s in services if "library=bilder" not in s.get("url", "")]
+        return services
+
     def config_message(self) -> dict:
         return {
             "type": "config",
-            "services": self.cfg["services"],
+            "services": self.shown_services(),
             "ui": self.cfg.get("ui", {}),
             "settings_url": f"http://127.0.0.1:{self.port}/",
             "overlay": self.router.present,
@@ -292,6 +304,8 @@ class Server:
 
     async def immich_proxy(self, request: web.Request, which: str = "api_key") -> web.StreamResponse:
         # As RomM's: only the box's own pages (the Bilder pages) get the key.
+        if self.guest():
+            return web.json_response({"error": "guest"}, status=403)
         if request.method not in immich.METHODS:
             return web.json_response({"error": "method_not_allowed"}, status=405)
         if request.headers.get("Sec-Fetch-Site", "") not in romm.OWN_FETCH_SITES:
@@ -317,6 +331,8 @@ class Server:
         it is done; cancel {id} calls one off). The albums, the people and
         the trash: see _bilder_admin. Each with its owner's key: one's own,
         or the partner's for theirs."""
+        if self.guest():
+            return web.json_response({"ok": False, "error": "guest"}, status=403)
         cfg = self.cfg.get("immich") or {}
         url, key = (cfg.get("url") or "").rstrip("/"), cfg.get("api_key", "")
         if not url or not key:

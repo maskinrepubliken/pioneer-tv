@@ -33,6 +33,8 @@ window.PioneerTV = window.PioneerTV || {};
 
   const name = new URLSearchParams(location.search).get('library') || 'spel';
   const library = M.libraries[name];
+  // Gästläge: Bilder is not to be had, home instead.
+  if (name === 'bilder') M.bridge.on('state', (st) => { if (st.config && st.config.ui && st.config.ui.guest) M.bridge.home(); });
   document.documentElement.dataset.library = name;
   document.title = `${library.name} – Pioneer TV`;
   titleEl.textContent = library.name;

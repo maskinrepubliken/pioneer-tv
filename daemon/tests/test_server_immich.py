@@ -95,6 +95,13 @@ class Immich(unittest.IsolatedAsyncioTestCase):
         self.assertEqual((await self.client.delete("/immich/api/assets")).status, 405)
         self.assertEqual((await self.client.put(f"/immich/api/assets/{A}", json={"isFavorite": True})).status, 405)
 
+    async def test_guest_mode_shuts_bilder(self):
+        self.cfg["ui"]["guest"] = True
+        self.assertEqual((await self.client.get("/immich/api/albums")).status, 403)
+        self.assertEqual((await self.client.get("/immich-partner/api/albums")).status, 403)
+        self.assertEqual((await self.client.post("/api/bilder/favorite", json={"id": A, "on": True})).status, 403)
+        self.assertEqual(self.heard, [])
+
     async def test_favourite_and_trash(self):
         r = await self.client.post("/api/bilder/favorite", json={"id": A, "on": True})
         self.assertEqual((await r.json())["ok"], True)
