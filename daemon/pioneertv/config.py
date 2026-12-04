@@ -12,7 +12,7 @@ DEFAULT_PATHS = [Path("/etc/pioneer-tv/config.toml"), Path(__file__).resolve().p
 UNDO: dict[str, Any] = {"key": "KEY_Z", "modifiers": ["KEY_LEFTCTRL"]}
 
 DEFAULTS: dict[str, Any] = {
-    "daemon": {"host": "127.0.0.1", "port": 8765, "log_level": "info"},
+    "daemon": {"host": "127.0.0.1", "port": 8765, "log_level": "info", "remote_hosts": []},
     "cec": {
         "enabled": True,
         "device": "/dev/cec0",

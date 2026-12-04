@@ -59,6 +59,7 @@ class Server:
         self.app = web.Application(middlewares=[self.auth_middleware])
         self.app.router.add_get("/ws", self.ws_handler)
         self.app.router.add_get("/", self.index)
+        self.app.router.add_get("/fjarr", self.remote_page)
         self.app.router.add_static("/static", WEB_DIR, show_index=False)
         if EXT_DIR.is_dir():
             self.app.router.add_static("/ext", EXT_DIR, show_index=False)
@@ -79,6 +80,7 @@ class Server:
             ("POST", "/api/cec", self.api_cec),
             ("POST", "/api/toast", self.api_toast),
             ("POST", "/api/home", self.api_home),
+            ("POST", "/api/remote", self.api_remote),
             ("GET", "/api/cec/trace", self.api_cec_trace),
             ("GET", "/api/input/events", self.api_input_events),
             ("GET", "/api/cec/topology", self.api_cec_topology),
@@ -156,6 +158,20 @@ class Server:
     # ------------------------------------------------------------ pages
     async def index(self, request: web.Request) -> web.StreamResponse:
         return web.FileResponse(WEB_DIR / "settings.html")
+
+    async def remote_page(self, request: web.Request) -> web.StreamResponse:
+        """Fjärrkontrollen: a pad's buttons on a phone (web/remote.html)."""
+        return web.FileResponse(WEB_DIR / "remote.html")
+
+    async def api_remote(self, request: web.Request) -> web.Response:
+        """A button of the phone's remote, {button, down}: as the pad's
+        (main.py's REMOTE)."""
+        data = await self._json(request)
+        press = self.hooks.get("remote")
+        if not callable(press):
+            return web.json_response({"ok": False}, status=503)
+        ok = await press(str(data.get("button", "")), bool(data.get("down")))
+        return web.json_response({"ok": ok}, status=200 if ok else 400)
 
     # ------------------------------------------------------------ websocket
     def guest(self) -> bool:
@@ -1052,6 +1068,14 @@ class Server:
         site = web.TCPSite(runner, self.host, self.port)
         await site.start()
         log.info("listening on http://%s:%d (ws at /ws)", self.host, self.port)
+        # daemon.remote_hosts: addresses to listen on as well, as the box's
+        # Tailscale address, for the remote on a phone (/fjarr).
+        for host in self.cfg["daemon"].get("remote_hosts") or []:
+            try:
+                await web.TCPSite(runner, host, self.port).start()
+                log.info("listening on http://%s:%d too", host, self.port)
+            except OSError as exc:
+                log.warning("cannot listen on %s: %s", host, exc)
         try:
             await asyncio.Future()
         finally:

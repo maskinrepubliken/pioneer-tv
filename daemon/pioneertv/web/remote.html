@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="sv">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <title>Pioneer TV – Fjärrkontroll</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/ext/fonts/fonts.css">
+  <link rel="stylesheet" href="/ext/content/tokens.css">
+  <!-- Fjärrkontrollen: the pad's buttons on a phone, for when no pad is at
+       hand. Each button is held as long as the finger is on it (a long B is
+       one page back, a long Meny home, as on the pad); POST /api/remote. -->
+  <style>
+    html, body { margin: 0; height: 100%; }
+    body {
+      background: var(--pioneertv-paper-sunken, #1c1613); color: var(--pioneertv-ink, #f4efe4);
+      font-family: var(--pioneertv-font-sans, system-ui, sans-serif);
+      -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: manipulation;
+      display: flex; flex-direction: column; align-items: center; gap: 22px; padding: 18px 16px 28px; box-sizing: border-box;
+    }
+    h1 { margin: 0; font: 900 20px/1 var(--pioneertv-font-display, sans-serif); text-transform: uppercase; letter-spacing: 0.02em; }
+    #state { margin: -12px 0 0; font: 400 12px/1 var(--pioneertv-font-mono, monospace); opacity: 0.7; min-height: 12px; }
+    button {
+      font: 600 17px/1 inherit; font-family: inherit; color: inherit; border: 1px solid rgba(244, 239, 228, 0.25);
+      background: rgba(244, 239, 228, 0.08); border-radius: 999px; padding: 0; cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+    }
+    button.on { background: var(--pioneertv-ochre, #d9a441); color: #1c1613; }
+    .row { display: flex; gap: 12px; width: 100%; max-width: 360px; }
+    .row button { flex: 1; height: 52px; }
+    .pad { display: grid; grid-template: repeat(3, 84px) / repeat(3, 84px); gap: 8px; }
+    .pad button { border-radius: 18px; font-size: 26px; }
+    .pad .ok { border-radius: 50%; font-size: 20px; }
+    .face { display: grid; grid-template: repeat(2, 64px) / repeat(2, 64px); gap: 12px 40px; }
+    .face button { border-radius: 50%; font-size: 22px; }
+    small { display: block; font-size: 11px; font-weight: 400; opacity: 0.75; margin-top: 3px; }
+  </style>
+</head>
+<body>
+  <h1>Pioneer TV</h1>
+  <p id="state"></p>
+  <div class="row">
+    <button data-b="home">Hem</button>
+    <button data-b="menu">Meny</button>
+  </div>
+  <div class="pad">
+    <span></span><button data-b="up" aria-label="Upp">▲</button><span></span>
+    <button data-b="left" aria-label="Vänster">◀</button><button class="ok" data-b="a">OK</button><button data-b="right" aria-label="Höger">▶</button>
+    <span></span><button data-b="down" aria-label="Ner">▼</button><span></span>
+  </div>
+  <div class="face">
+    <button data-b="b">B<small>tillbaka</small></button>
+    <button data-b="a">A<small>välj</small></button>
+    <button data-b="x">X<small>paus</small></button>
+    <button data-b="y">Y<small>skriv</small></button>
+  </div>
+  <div class="row">
+    <button data-b="rew">« Spola</button>
+    <button data-b="ffw">Spola »</button>
+  </div>
+  <div class="row">
+    <button data-b="vol_down">Volym −</button>
+    <button data-b="vol_up">Volym +</button>
+  </div>
+  <script>
+    const state = document.getElementById('state');
+    const send = (button, down) => fetch('/api/remote', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ button, down }),
+    }).then((r) => { state.textContent = r.ok ? '' : `Boxen svarade ${r.status}`; })
+      .catch(() => { state.textContent = 'Når inte boxen'; });
+    for (const el of document.querySelectorAll('[data-b]')) {
+      let held = false;
+      const up = () => { if (!held) return; held = false; el.classList.remove('on'); send(el.dataset.b, false); };
+      el.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        if (held) return;
+        held = true; el.classList.add('on');
+        try { el.setPointerCapture(e.pointerId); } catch {}
+        if (navigator.vibrate) navigator.vibrate(10);
+        send(el.dataset.b, true);
+      });
+      el.addEventListener('pointerup', up);
+      el.addEventListener('pointercancel', up);
+      el.addEventListener('contextmenu', (e) => e.preventDefault());
+    }
+  </script>
+</body>
+</html>

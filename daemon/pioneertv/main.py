@@ -157,7 +157,32 @@ async def amain(cfg: dict) -> None:
         log.info("settings updated")
         await emit({"type": "event", "name": "toast", "text": "Inställningar sparade", "icon": "check"})
 
+    # The phone's remote (/fjarr): its buttons as the pad's. Used lately, it
+    # counts as a pad, so the screensaver keeps away (idle.py).
+    pad = cfg["gamepad"]["buttons"]
+    remote = {
+        "up": {"key": "KEY_UP"}, "down": {"key": "KEY_DOWN"},
+        "left": {"key": "KEY_LEFT"}, "right": {"key": "KEY_RIGHT"},
+        "a": pad["BTN_SOUTH"], "b": pad["BTN_EAST"], "x": pad["BTN_WEST"], "y": pad["BTN_NORTH"],
+        "menu": pad["BTN_MODE"], "home": {"system": "home"},
+        "vol_down": pad["BTN_TL"], "vol_up": pad["BTN_TR"],
+        "rew": pad["BTN_TL2"], "ffw": pad["BTN_TR2"],
+    }
+    remote_used = [0.0]
+
+    async def on_phone(button: str, down: bool) -> bool:
+        action = remote.get(button)
+        if not action:
+            return False
+        remote_used[0] = time.monotonic()
+        if down:
+            await dispatcher.press(action)
+        else:
+            await dispatcher.release(action)
+        return True
+
     server = Server(cfg, on_command, {
+        "remote": on_phone,
         "status": status,
         "last_status": lambda: last_status or None,
         "system_action": system_action,
@@ -242,7 +267,7 @@ async def amain(cfg: dict) -> None:
 
     idle = Idle(cfg, emit, tv_off=lambda: dispatcher.cec_command("tv_off"), busy=playing, audible=audio.playing,
                 at_home=lambda: "/launcher/index.html" in (server.current_url or ""),
-                pads=lambda: len(pads_mgr.pads()), put_away=put_away)
+                pads=lambda: len(pads_mgr.pads()) + (time.monotonic() - remote_used[0] < 15 * 60), put_away=put_away)
     server.hooks["idle"] = idle
     # Every cover at night, waiting while a film or a game plays (covers.py).
     server.covers.busy = playing
