@@ -94,7 +94,8 @@ apt-get install -y --no-upgrade --no-install-recommends chromium \
 # bluez-firmware carries the onboard chip's patch file; the kernel (hci_bcm)
 # attaches the chip itself on Bookworm, no hciuart service needed.
 # rclone: Bilder's Ej foto into Google Drive (daemon/pioneertv/drive.py).
-for p in bluez-firmware firmware-brcm80211 libwidevinecdm0 fonts-noto-color-emoji rclone; do
+# usbmuxd: an iPhone's internet over USB (ipheth needs it paired; below).
+for p in bluez-firmware firmware-brcm80211 libwidevinecdm0 fonts-noto-color-emoji rclone usbmuxd; do
   apt-get install -y --no-upgrade --no-install-recommends "$p" || echo "warning: $p not available, continuing"
 done
 fi
@@ -295,6 +296,32 @@ if [ -d /etc/NetworkManager ]; then
     nmcli connection modify "$c" 802-11-wireless.powersave 2 2>/dev/null || true
   done
   iw dev wlan0 set power_save off 2>/dev/null || true
+  # A phone sharing its internet over USB (Android's USB-internetdelning:
+  # rndis_host or cdc_ncm; an iPhone's Personlig hotspot: ipheth, paired
+  # by usbmuxd once "Lita på" is pressed) is taken at once, and before
+  # the Wi-Fi while it is there (the lower route metric).
+  cat > /etc/NetworkManager/system-connections/pioneer-tv-usb-tether.nmconnection <<'NM'
+[connection]
+id=Delat internet (USB)
+type=ethernet
+autoconnect=true
+autoconnect-priority=50
+
+[match]
+driver=rndis_host;cdc_ncm;cdc_ether;ipheth;
+
+[ethernet]
+
+[ipv4]
+method=auto
+route-metric=50
+
+[ipv6]
+method=auto
+route-metric=50
+NM
+  chmod 600 /etc/NetworkManager/system-connections/pioneer-tv-usb-tether.nmconnection
+  nmcli connection reload 2>/dev/null || true
 fi
 # Bluetooth: Xbox controllers need ERTM off to pair.
 echo 'options bluetooth disable_ertm=1' > /etc/modprobe.d/pioneer-tv-bluetooth.conf

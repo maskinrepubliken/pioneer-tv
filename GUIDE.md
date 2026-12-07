@@ -226,6 +226,14 @@ devices, with Tailscale doing the authentication. If you instead bind the daemon
 to `0.0.0.0` in `config.toml`, set an access key under System → Fjärråtkomst; non-local
 requests must then carry it (`?token=` once, stored as a cookie).
 
+**Internet from a phone over USB.** A phone plugged in that shares its
+internet is taken at once, before the Wi-Fi while it is there
+(install.sh's NetworkManager profile "Delat internet (USB)", matched by
+driver): on Android, turn on USB-internetdelning (Developer options →
+Default USB configuration → USB tethering makes it so on every plug); on
+an iPhone, Personlig hotspot on and "Lita på" pressed once (usbmuxd pairs
+it, ipheth gives the network).
+
 ## The TV (HDMI-CEC)
 
 The daemon claims a CEC playback address and follows the bus, so the box and
