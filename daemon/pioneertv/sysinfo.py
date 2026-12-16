@@ -83,7 +83,19 @@ async def wifi_status() -> dict:
     return info
 
 
+async def wifi_saved() -> list[str]:
+    """The Wi-Fi networks NetworkManager keeps, by name (the box names
+    each by its network: wifi_add, and nmcli's own connect)."""
+    rc, out = await run("nmcli", "-t", "-f", "NAME,TYPE", "connection", "show", timeout=15)
+    if rc != 0:
+        return []
+    return sorted({line.rsplit(":", 1)[0].replace("\\:", ":") for line in out.splitlines()
+                   if line.endswith(":802-11-wireless")}, key=str.casefold)
+
+
 async def wifi_networks(rescan: bool = False) -> list[dict]:
+    """The networks in range, each {ssid, signal, security, active, known}:
+    known, kept by the box, joins without a password."""
     if rescan:
         await run("nmcli", "device", "wifi", "rescan", timeout=15)
         await asyncio.sleep(2)
@@ -103,6 +115,9 @@ async def wifi_networks(rescan: bool = False) -> list[dict]:
         cur = nets.get(ssid)
         if cur is None or signal > cur["signal"]:
             nets[ssid] = {"ssid": ssid, "signal": signal, "security": parts[3], "active": parts[0] == "yes"}
+    saved = set(await wifi_saved())
+    for n in nets.values():
+        n["known"] = n["ssid"] in saved
     return sorted(nets.values(), key=lambda n: (-int(n["active"]), -n["signal"]))
 
 
@@ -131,6 +146,12 @@ async def wifi_add(ssid: str, password: str | None, hidden: bool = False, priori
     if hidden:
         cmd += ["802-11-wireless.hidden", "yes"]
     rc, out = await run(*cmd, timeout=20)
+    return rc == 0, out.strip()
+
+
+async def wifi_up(ssid: str) -> tuple[bool, str]:
+    """Join a saved network now, if it is in range."""
+    rc, out = await run("nmcli", "connection", "up", "id", ssid, timeout=45)
     return rc == 0, out.strip()
 
 

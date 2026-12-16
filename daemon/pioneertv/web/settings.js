@@ -81,7 +81,8 @@
       ],
     });
     if (path.startsWith('/api/wifi/networks')) return wait([
-      { ssid: 'Lyresten', signal: 72, security: 'WPA2', active: true }, { ssid: 'Grannen', signal: 40, security: 'WPA2', active: false }, { ssid: 'Cafe', signal: 25, security: '', active: false } ], 900);
+      { ssid: 'Lyresten', signal: 72, security: 'WPA2', active: true, known: true }, { ssid: 'Grannen', signal: 40, security: 'WPA2', active: false, known: false }, { ssid: 'Cafe', signal: 25, security: '', active: false, known: false } ], 900);
+    if (path === '/api/wifi/saved') return wait(['Lyresten', 'Stugan']);
     if (path.startsWith('/api/bluetooth')) return wait([
       { mac: 'AA:BB:CC:DD:EE:01', name: 'Wireless Controller', connected: true, paired: true, trusted: true, battery: 65, icon: 'input-gaming' },
       { mac: 'AA:BB:CC:DD:EE:02', name: '8BitDo Pro 2', connected: false, paired: true, trusted: true, battery: null, icon: 'input-gaming' },
@@ -368,49 +369,55 @@
     },
 
     // Wi-Fi: the network, then the networks in range, each a row (A joins
-    // it; a locked one asks for its password in a row below first), and
-    // one to save that is not in range.
+    // one the box knows, or an open one; a locked one it does not know is
+    // taken down to Spara ett nätverk, its name filled in, for its
+    // password), then that form, and at the foot the saved ones to forget.
     async wifi(show) {
       const st = await status();
       show(h('h1', {}, 'Wi-Fi'), netCard(st), h('p', { class: 'muted spin' }, 'Söker nätverk…'));
-      const nets = await api('GET', '/api/wifi/networks?rescan=1');
-      const list = [];
-      for (const n of nets) {
-        const connect = async (password) => {
-          toast(`Ansluter till ${n.ssid}…`);
-          try { const r = await api('POST', '/api/wifi/connect', { ssid: n.ssid, password }); toast(r.ok ? `Ansluten till ${n.ssid}` : r.message); views.wifi(show); }
-          catch (e) { toast(`Misslyckades: ${e.message}`); }
-        };
-        const pw = h('input', { type: 'password', placeholder: 'skriv och anslut' });
-        pw.addEventListener('change', () => { if (pw.value) connect(pw.value); });
-        const pwRow = inputRow(`Lösenord till ${n.ssid}`, pw);
-        pwRow.hidden = true;
-        list.push(row({ label: n.ssid, sub: `${n.signal}% · ${n.security || 'öppet'}`, detail: n.active ? 'Ansluten' : bars(n.signal), key: `net-${n.ssid}`,
-          run: () => {
-            if (n.active) return;
-            if (!n.security) return connect('');
-            pwRow.hidden = false;
-            focusStop(pw);
-          } }), pwRow);
-        if (n.active) list.push(confirmRow({ label: `Glöm ${n.ssid}`, key: `forget-${n.ssid}` }, async () => { await api('POST', '/api/wifi/forget', { ssid: n.ssid }); toast('Glömt'); views.wifi(show); }));
-      }
-      // Save a network that is not in range right now (home Wi-Fi before the box moves).
+      const [nets, saved] = await Promise.all([api('GET', '/api/wifi/networks?rescan=1'), api('GET', '/api/wifi/saved').catch(() => [])]);
+      // Spara ett nätverk: its name, password, whether it is hidden.
       const addSsid = h('input', { type: 'text' });
       const addPw = h('input', { type: 'password' });
       let hidden = false;
       const sw = h('span', { class: 'switch', 'aria-checked': 'false' });
+      const list = nets.map((n) => row({
+        label: n.ssid, sub: `${n.signal}% · ${n.security || 'öppet'}${n.known && !n.active ? ' · sparat' : ''}`,
+        detail: n.active ? 'Ansluten' : bars(n.signal), key: `net-${n.ssid}`,
+        run: async () => {
+          if (n.active) return;
+          if (n.security && !n.known) {
+            addSsid.value = n.ssid;
+            addPw.value = '';
+            focusStop(addPw);
+            return;
+          }
+          toast(`Ansluter till ${n.ssid}…`);
+          try { const r = await api('POST', '/api/wifi/connect', { ssid: n.ssid }); toast(r.ok ? `Ansluten till ${n.ssid}` : r.message); views.wifi(show); }
+          catch (e) { toast(`Misslyckades: ${e.message}`); }
+        } }));
+      const forget = saved.map((ssid) => confirmRow({ label: `Glöm ${ssid}`, key: `forget-${ssid}` }, async () => {
+        await api('POST', '/api/wifi/forget', { ssid }); toast(`Glömde ${ssid}`); views.wifi(show);
+      }));
       show(h('h1', {}, 'Wi-Fi'), netCard(st),
         rows(row({ label: 'Sök igen', key: 'rescan', run: () => views.wifi(show) }), ...list),
         nets.length ? '' : h('p', { class: 'muted' }, 'Inga nätverk hittades (Ethernet är ändå att föredra för strömning).'),
-        h('h2', {}, 'Spara ett nätverk som inte är i närheten'),
-        h('p', { class: 'muted' }, 'Boxen ansluter när nätverket dyker upp, till exempel hemma efter att den satts upp någon annanstans.'),
+        h('h2', {}, 'Spara ett nätverk'),
+        h('p', { class: 'muted' }, 'Välj ett nätverk ovan eller skriv dess namn. Är det inte i närheten ansluter boxen när det dyker upp.'),
         rows(inputRow('Nätverkets namn', addSsid), inputRow('Lösenord', addPw),
           row({ label: 'Dolt nätverk', detail: sw, run: () => { hidden = !hidden; sw.setAttribute('aria-checked', String(hidden)); } }),
-          row({ label: 'Spara nätverket', key: 'add', run: async () => {
-            if (!addSsid.value.trim()) { toast('Skriv nätverkets namn'); return; }
-            try { const r = await api('POST', '/api/wifi/add', { ssid: addSsid.value.trim(), password: addPw.value, hidden }); toast(r.ok ? `Sparade ${addSsid.value.trim()}` : r.message); views.wifi(show); }
-            catch (e) { toast(`Misslyckades: ${e.message}`); }
-          } })));
+          row({ label: 'Spara och anslut', key: 'add', primary: true, run: async () => {
+            const ssid = addSsid.value.trim();
+            if (!ssid) { toast('Skriv nätverkets namn'); return; }
+            toast(`Sparar ${ssid}…`);
+            try {
+              const r = await api('POST', '/api/wifi/add', { ssid, password: addPw.value, hidden, connect: true });
+              toast(!r.ok ? r.message : r.joined ? `Ansluten till ${ssid}` : `Sparade ${ssid}, boxen ansluter när det dyker upp`);
+              views.wifi(show);
+            } catch (e) { toast(`Misslyckades: ${e.message}`); }
+          } })),
+        forget.length ? h('h2', {}, 'Sparade nätverk') : '',
+        forget.length ? rows(...forget) : '');
     },
 
     // Tjänster: Tailscale, and where the box's sources are, whether they

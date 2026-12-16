@@ -70,6 +70,7 @@ class Server:
             ("PUT", "/api/settings", self.api_settings_put),
             ("GET", "/api/wifi/networks", self.api_wifi_networks),
             ("POST", "/api/wifi/connect", self.api_wifi_connect),
+            ("GET", "/api/wifi/saved", self.api_wifi_saved),
             ("POST", "/api/wifi/forget", self.api_wifi_forget),
             ("POST", "/api/wifi/add", self.api_wifi_add),
             ("POST", "/api/wifi/compare", self.api_wifi_compare),
@@ -780,6 +781,9 @@ class Server:
     async def api_wifi_networks(self, request: web.Request) -> web.Response:
         return web.json_response(await sysinfo.wifi_networks(rescan=request.query.get("rescan") == "1"))
 
+    async def api_wifi_saved(self, _request: web.Request) -> web.Response:
+        return web.json_response(await sysinfo.wifi_saved())
+
     async def api_wifi_connect(self, request: web.Request) -> web.Response:
         data = await self._json(request)
         ok, msg = await sysinfo.wifi_connect(str(data.get("ssid", "")), data.get("password") or None)
@@ -798,7 +802,13 @@ class Server:
             priority = 10
         ok, msg = await sysinfo.wifi_add(str(data.get("ssid", "")).strip(), data.get("password") or None,
                                          bool(data.get("hidden")), priority)
-        return web.json_response({"ok": ok, "message": msg}, status=200 if ok else 400)
+        if not ok:
+            return web.json_response({"ok": ok, "message": msg}, status=400)
+        # Saved; with connect, joined now if it is in range (Spara och anslut).
+        joined = False
+        if data.get("connect"):
+            joined, _ = await sysinfo.wifi_up(str(data.get("ssid", "")).strip())
+        return web.json_response({"ok": True, "joined": joined, "message": msg})
 
     async def api_wifi_forget(self, request: web.Request) -> web.Response:
         data = await self._json(request)
