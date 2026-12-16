@@ -43,7 +43,6 @@
       wifi: { available: true, device: 'wlan0', state: 'connected', ssid: 'Lyresten', signal: 72 },
       tailscale: { installed: true, state: 'running', ips: ['100.101.102.103'], dns_name: 'pioneer-tv.tail1234.ts.net',
         peers: [{ host: 'jellyfin', online: true }, { host: 'laptop', online: true }, { host: 'phone', online: false }] },
-      interfaces: [{ name: 'eth0', up: true, addresses: ['192.168.1.40'] }, { name: 'wlan0', up: true, addresses: ['192.168.1.41'] }],
       system: { hostname: 'pioneer-tv', temp_c: 54.3, throttled: 0, throttled_now: false, throttled_ever: false, mem_total_mb: 921, mem_available_mb: 380, uptime_s: 86400 * 3 + 3600, load1: 0.8, disk: { total_mb: 29000, free_mb: 21000 } },
       gamepads: [{ name: 'Wireless Controller', battery: 65 }, { name: '8BitDo Pro 2', battery: null }],
       keyboard_present: false,
@@ -216,11 +215,8 @@
   const card = (title, ...c) => h('div', { class: 'card pioneertv-card' }, h('h3', {}, title), ...c);
   function netCard(s) {
     const w = s.wifi;
-    const eth = (s.interfaces || []).find((i) => i.name.startsWith('e'));
-    const wlan = (s.interfaces || []).find((i) => i.name.startsWith('w')) || { addresses: [] };
     return card('Nätverk',
-      h('div', { class: 'big' }, dot(w.state === 'connected' ? 'ok' : w.available ? 'warn' : 'bad'), w.state === 'connected' ? `${w.ssid} ` : w.available ? 'Wi-Fi ej ansluten' : 'Ingen Wi-Fi', w.signal != null ? h('span', { class: 'bars muted' }, ` ${bars(w.signal)} ${w.signal}%`) : ''),
-      kv([['Ethernet', eth && eth.addresses.length ? eth.addresses.join(', ') : 'ej ansluten'], ['Wi-Fi IP', wlan.addresses.join(', ') || '–']]));
+      h('div', { class: 'big' }, dot(w.state === 'connected' ? 'ok' : w.available ? 'warn' : 'bad'), w.state === 'connected' ? `${w.ssid} ` : w.available ? 'Wi-Fi ej ansluten' : 'Ingen Wi-Fi', w.signal != null ? h('span', { class: 'bars muted' }, ` ${bars(w.signal)} ${w.signal}%`) : ''));
   }
   function tailscaleCard(s) {
     const t = s.tailscale;
