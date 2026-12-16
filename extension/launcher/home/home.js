@@ -16,7 +16,9 @@
     opening = M.tiles.punch(it.el, () => { opening = null; });
     // A channel: the overlay covers the screen until it plays, in full.
     if (it.channel) b.relay('cover', { text: it.label });
-    b.navigate(S.resolve(it.url));
+    // A service goes back to where one was on it (a film's page on
+    // Cineasterna), a channel to its channel.
+    b.navigate(S.resolve(it.url), { resume: !it.channel });
   }
 
   // What is on the channels (the daemon reads SVT's schedule), by the

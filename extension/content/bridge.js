@@ -122,8 +122,10 @@ window.PioneerTV = window.PioneerTV || {};
       else this.send({ type: 'daemon', payload });
     },
     cec(command) { this.daemon({ type: 'cec', command }); },
-    navigate(url) {
-      if (hasExt) this.send({ type: 'navigate', url });
+    // resume: to where one was on that site last (a tile's start page,
+    // home.js; background.js remembers).
+    navigate(url, { resume = false } = {}) {
+      if (hasExt) this.send({ type: 'navigate', url, resume });
       else if (this.overlay) this.relay('navigate', { url });
       else location.href = url;
     },

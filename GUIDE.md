@@ -226,6 +226,15 @@ devices, with Tailscale doing the authentication. If you instead bind the daemon
 to `0.0.0.0` in `config.toml`, set an access key under System → Fjärråtkomst; non-local
 requests must then carry it (`?token=` once, stored as a cookie).
 
+**Back to where one was.** A service's tile (Play, Cineasterna) opens the
+page one was last on there, within a day, rather than its start page:
+background.js keeps each site's last address (not a login page, not a
+live channel, whose own tiles open them) and home.js asks for it
+(`navigate(url, { resume: true })`). Meny's Wi-Fi lists the networks in
+range and joins one there: a known or open one at A, a locked one after
+its password on the on-screen keyboard (main-menu.js, the daemon's
+`/api/wifi`).
+
 **Logged in again by itself.** Cineasterna logs the box out after a couple
 of weeks. With its account set under Tjänster → Cineasterna
 (`cineasterna.username`, `cineasterna.password`), `content/autologin.js`

@@ -115,6 +115,29 @@ async function navigateActive(url) {
   send({ type: 'navigate', url });
 }
 
+// Where one was on each site (SVT Play, Cineasterna), for its tile on the
+// home page to go back there (home.js, navigate with resume) for a day.
+// Not a login page, nor a live channel (its own tile opens it).
+const PLACE_FOR_MS = 24 * 3600 * 1000;
+const NOT_A_PLACE = /\/(auth|login|logga-?in)(\/|$)|\/kanaler\//;
+function placeOf(url) {
+  try {
+    const u = new URL(url);
+    if (!/^https?:$/.test(u.protocol) || ['127.0.0.1', 'localhost'].includes(u.hostname) || NOT_A_PLACE.test(u.pathname)) return null;
+    return `place:${u.hostname}`;
+  } catch { return null; }
+}
+chrome.tabs.onUpdated.addListener((_tabId, info) => {
+  const key = info.url && placeOf(info.url);
+  if (key) chrome.storage.local.set({ [key]: { url: info.url, at: Date.now() } }).catch(() => {});
+});
+async function lastPlace(url) {
+  const key = placeOf(url);
+  if (!key) return url;
+  const got = (await chrome.storage.local.get(key).catch(() => ({})))[key];
+  return got && Date.now() - got.at < PLACE_FOR_MS ? got.url : url;
+}
+
 // A page has loaded: the overlay's menu, waiting with its row of holes on
 // the choice that opened it, closes now.
 chrome.tabs.onUpdated.addListener((tabId, info, tab) => {
@@ -183,8 +206,10 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
       openSettings(msg.section);
       break;
     case 'navigate':
-      if (sender.tab) chrome.tabs.update(sender.tab.id, { url: msg.url });
-      send({ type: 'navigate', url: msg.url });
+      (msg.resume ? lastPlace(msg.url) : Promise.resolve(msg.url)).then((url) => {
+        if (sender.tab) chrome.tabs.update(sender.tab.id, { url });
+        send({ type: 'navigate', url });
+      });
       break;
     case 'daemon':
       send(msg.payload);

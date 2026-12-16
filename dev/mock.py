@@ -327,6 +327,12 @@ def daemon(path: str, query: str, method: str) -> tuple[int, str, bytes] | None:
     js = lambda d, status=200: (status, "application/json", json.dumps(d).encode())
     if path == "/api/jellyfin":
         return js({"ok": True, "user_id": "u1", "user": "viktor"})
+    if path == "/api/wifi/networks":                # the networks in range, made up (sysinfo.wifi_networks)
+        return js([{"ssid": "Lyresten", "signal": 72, "security": "WPA2", "active": True, "known": True},
+                   {"ssid": "Grannen", "signal": 40, "security": "WPA2", "active": False, "known": False},
+                   {"ssid": "Cafe", "signal": 25, "security": "", "active": False, "known": False}])
+    if path in ("/api/wifi/connect", "/api/wifi/add"):
+        return js({"ok": True, "joined": True, "message": ""})
     if path == "/api/games":
         return js({"platforms": ["snes", "n64", "genesis", "nes", "dos"], "state": "idle", "game": None,
                    "point": None, "players": ["Rosa handkontroll", "Grön handkontroll"]})
