@@ -122,6 +122,15 @@
       "js": [
         "content/playing.js"
       ]
+    },
+    {
+      "matches": [
+        "https://www.cineasterna.com/*"
+      ],
+      "js": [
+        "content/autologin.js"
+      ],
+      "run_at": "document_idle"
     }
   ],
   "commands": {

@@ -89,6 +89,13 @@ SCHEMA: list[dict] = [
         ],
     },
     {
+        "id": "cineasterna", "title": "Cineasterna",
+        "fields": [
+            {"path": "cineasterna.username", "type": "text", "label": "Användarnamn eller e-post"},
+            {"path": "cineasterna.password", "type": "text", "label": "Lösenord", "secret": True},
+        ],
+    },
+    {
         "id": "drive", "title": "Google Drive",
         "fields": [
             {"path": "drive.token", "type": "text", "label": "Token från rclone authorize (för Ej foto)", "secret": True},

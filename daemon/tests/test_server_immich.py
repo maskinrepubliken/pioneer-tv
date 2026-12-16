@@ -95,6 +95,13 @@ class Immich(unittest.IsolatedAsyncioTestCase):
         self.assertEqual((await self.client.delete("/immich/api/assets")).status, 405)
         self.assertEqual((await self.client.put(f"/immich/api/assets/{A}", json={"isFavorite": True})).status, 405)
 
+    async def test_a_sites_account_for_the_box_alone(self):
+        self.assertEqual((await self.client.get("/api/login/cineasterna")).status, 404)    # none set
+        self.assertEqual((await self.client.get("/api/login/immich")).status, 404)         # not a login site
+        self.cfg["cineasterna"].update(username="viktor", password="hemligt")
+        r = await self.client.get("/api/login/cineasterna")
+        self.assertEqual(await r.json(), {"username": "viktor", "password": "hemligt"})
+
     async def test_guest_mode_shuts_bilder(self):
         self.cfg["ui"]["guest"] = True
         self.assertEqual((await self.client.get("/immich/api/albums")).status, 403)

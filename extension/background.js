@@ -192,6 +192,15 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
     case 'api':
       apiProxy(msg).then(reply);
       return true; // async reply
+    // A site's account, to its own pages alone (content/autologin.js).
+    case 'login': {
+      const site = LOGIN_SITES[msg.site];
+      let host = '';
+      try { host = new URL(sender.url || (sender.tab && sender.tab.url) || '').hostname; } catch {}
+      if (!site || !(host === site || host.endsWith('.' + site))) { reply(null); return false; }
+      fetch(`${daemonBase()}/api/login/${msg.site}`).then((r) => (r.ok ? r.json() : null)).then(reply, () => reply(null));
+      return true;
+    }
     // A frame of its own and the top frame of its tab (content/frames.js):
     // up from the frame to the top frame, saying which frame; down to it.
     case 'frame-up':
@@ -204,9 +213,16 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
   return false;
 });
 
-// HTTP proxy to the daemon for content scripts on https pages.
+// The sites the box logs in to again by itself, by the daemon's name for
+// each: the host its pages are on.
+const LOGIN_SITES = { cineasterna: 'cineasterna.com' };
+const daemonBase = () => ((config && config.settings_url) ? config.settings_url.replace(/\/$/, '') : 'http://127.0.0.1:8765');
+
+// HTTP proxy to the daemon for content scripts on https pages; never a
+// site's account (that is the 'login' message's, above).
 async function apiProxy(msg) {
-  const base = (config && config.settings_url) ? config.settings_url.replace(/\/$/, '') : 'http://127.0.0.1:8765';
+  const base = daemonBase();
+  if (String(msg.path || '').startsWith('/api/login')) return { ok: false, error: 'forbidden' };
   try {
     const r = await fetch(base + msg.path, {
       method: msg.method || 'GET',

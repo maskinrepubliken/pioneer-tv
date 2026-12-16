@@ -104,6 +104,9 @@ DEFAULTS: dict[str, Any] = {
     # partner's (Immich's partner sharing), so their own pictures can be
     # changed too (server.py api_bilder).
     "immich": {"url": "", "api_key": "", "partner_api_key": ""},
+    # Cineasterna's account (Knallebiblioteken's), for logging in again by
+    # itself when the site has logged the box out (content/autologin.js).
+    "cineasterna": {"username": "", "password": ""},
     # Google Drive, for Bilder's Ej foto (drive.py): rclone authorize's token,
     # and the folder the pictures go to.
     "drive": {"token": "", "folder": "Ej foto", "dir": "/var/lib/pioneer-tv/drive", "rclone": "rclone"},

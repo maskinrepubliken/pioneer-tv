@@ -226,6 +226,14 @@ devices, with Tailscale doing the authentication. If you instead bind the daemon
 to `0.0.0.0` in `config.toml`, set an access key under System → Fjärråtkomst; non-local
 requests must then carry it (`?token=` once, stored as a cookie).
 
+**Logged in again by itself.** Cineasterna logs the box out after a couple
+of weeks. With its account set under Tjänster → Cineasterna
+(`cineasterna.username`, `cineasterna.password`), `content/autologin.js`
+fills in and sends its login form when it shows, at most once every five
+minutes; the account reaches that site's pages alone (`GET
+/api/login/cineasterna`, to the box itself, through background.js's
+`login`, which checks the page's host; the `api` proxy refuses it).
+
 **Internet from a phone over USB.** A phone plugged in that shares its
 internet is taken at once, before the Wi-Fi while it is there
 (install.sh's NetworkManager profile "Delat internet (USB)", matched by

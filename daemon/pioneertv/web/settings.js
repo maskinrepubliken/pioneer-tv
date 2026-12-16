@@ -75,6 +75,9 @@
         { id: 'immich', title: 'Immich', fields: [
           { path: 'immich.url', type: 'text', label: 'Adress till Immich', value: 'https://bilder.example.se' },
           { path: 'immich.api_key', type: 'text', label: 'API-nyckel', secret: true, value: '', is_set: false } ] },
+        { id: 'cineasterna', title: 'Cineasterna', fields: [
+          { path: 'cineasterna.username', type: 'text', label: 'Användarnamn eller e-post', value: '' },
+          { path: 'cineasterna.password', type: 'text', label: 'Lösenord', secret: true, value: '', is_set: false } ] },
         { id: 'remote', title: 'Fjärråtkomst', fields: [
           { path: 'remote.token', type: 'text', label: 'Åtkomstnyckel (tom = bara lokalt / Tailscale serve)', secret: true, value: '', is_set: false } ] },
       ],
@@ -433,6 +436,9 @@
         h('h2', {}, 'RomM'), at.romm, rows(...fieldRows(s, 'romm')),
         h('h2', {}, 'Jellyfin'), at.jellyfin, rows(...fieldRows(s, 'jellyfin')),
         h('h2', {}, 'Immich'), at.immich, rows(...fieldRows(s, 'immich')),
+        h('h2', {}, 'Cineasterna'),
+        h('p', { class: 'muted' }, 'Kontot boxen loggar in med igen när Cineasterna har loggat ut den.'),
+        rows(...fieldRows(s, 'cineasterna')),
         h('h2', {}, 'Google Drive'),
         h('p', { class: 'muted' }, 'Bilder som markeras Ej foto flyttas hit från Immich. Token: kör rclone authorize drive eyJzY29wZSI6ImRyaXZlLmZpbGUifQ på en dator med webbläsare och klistra in svaret; boxen ser bara filerna den själv lägger dit.'),
         at.drive, rows(...fieldRows(s, 'drive')));

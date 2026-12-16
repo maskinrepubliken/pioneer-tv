@@ -29,6 +29,8 @@ log = logging.getLogger("pioneertv.server")
 WEB_DIR = Path(__file__).resolve().parent / "web"
 EXT_DIR = Path(__file__).resolve().parent.parent.parent / "extension"  # repo and /opt layouts both
 LOCAL_PEERS = {"127.0.0.1", "::1", "::ffff:127.0.0.1"}
+# Sites the box logs in to again by itself (api_login), by their config key.
+LOGIN_SITES = {"cineasterna"}
 
 
 # The Bilder pages' changes beyond a picture's own (Server._bilder_admin).
@@ -81,6 +83,7 @@ class Server:
             ("POST", "/api/cec", self.api_cec),
             ("POST", "/api/toast", self.api_toast),
             ("POST", "/api/home", self.api_home),
+            ("GET", "/api/login/{site}", self.api_login),
             ("POST", "/api/remote", self.api_remote),
             ("GET", "/api/cec/trace", self.api_cec_trace),
             ("GET", "/api/input/events", self.api_input_events),
@@ -159,6 +162,17 @@ class Server:
     # ------------------------------------------------------------ pages
     async def index(self, request: web.Request) -> web.StreamResponse:
         return web.FileResponse(WEB_DIR / "settings.html")
+
+    async def api_login(self, request: web.Request) -> web.Response:
+        """A site's account, for the extension to log in again by itself
+        (content/autologin.js, through background.js): to the box alone."""
+        if (request.remote or "") not in LOCAL_PEERS:
+            return web.json_response({"error": "local only"}, status=403)
+        site = request.match_info["site"]
+        acct = self.cfg.get(site) if site in LOGIN_SITES else None
+        if not acct or not acct.get("username") or not acct.get("password"):
+            return web.json_response({"error": "unset"}, status=404)
+        return web.json_response({"username": acct["username"], "password": acct["password"]})
 
     async def remote_page(self, request: web.Request) -> web.StreamResponse:
         """Fjärrkontrollen: a pad's buttons on a phone (web/remote.html)."""
