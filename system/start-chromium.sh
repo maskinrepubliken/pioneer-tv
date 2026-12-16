@@ -77,6 +77,9 @@ else
   echo "pioneer-tv: no sound server after 20 s, Chromium will use ALSA"
 fi
 
+# WaylandOverlayDelegation (in --disable-features below) is off: a video
+# filling the window, handed to labwc as a surface of its own, came with
+# round corners and the launcher's paper in the TV's four corners.
 # Open the launcher through the DevTools port once Chromium is up (see open-launcher.py).
 python3 "$PIONEER_TV_DIR/system/open-launcher.py" "$DEVTOOLS_PORT" "$EXT_ID" 120 &
 
@@ -95,7 +98,7 @@ python3 "$PIONEER_TV_DIR/system/open-launcher.py" "$DEVTOOLS_PORT" "$EXT_ID" 120
   --noerrdialogs \
   --disable-infobars \
   --disable-session-crashed-bubble \
-  --disable-features=TranslateUI,MediaRouter,DisableLoadExtensionCommandLineSwitch \
+  --disable-features=TranslateUI,MediaRouter,DisableLoadExtensionCommandLineSwitch,WaylandOverlayDelegation \
   --autoplay-policy=no-user-gesture-required \
   $DECODE_FLAGS \
   $GPU_FLAGS \

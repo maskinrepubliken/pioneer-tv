@@ -251,7 +251,8 @@ window.PioneerTV = window.PioneerTV || {};
     b.on('toast', (e) => hud.toast(e.text, e.icon || '', e.ms || 1800));
     b.on('saver', (e) => (e.show ? M.saver.show(e.kind) : M.saver.hide()));
     b.on('rest', (e) => M.saver.rest(!!e.on));
-    b.on('gamepad', (e) => hud.toast(`${e.label || 'Handkontroll'} ${e.connected ? 'ansluten' : 'frånkopplad'}`, 'gamepad'));
+    // A pad come is told; one gone is not (they switch themselves off).
+    b.on('gamepad', (e) => { if (e.connected) hud.toast(`${e.label || 'Handkontroll'} ansluten`, 'gamepad'); });
     b.on('keyboard_present', (e) => hud.toast(e.present ? 'Tangentbord anslutet' : 'Tangentbord frånkopplat', 'keyboard'));
     // Off by default: the TV draws its own volume bar (Settings → TV).
     b.on('volume', (e) => {
