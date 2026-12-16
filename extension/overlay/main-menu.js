@@ -68,6 +68,7 @@ window.PioneerTV = window.PioneerTV || {};
         M.hud.volumeItem({ disabled: !tv }),
         { label: 'Tangentbord', icon: 'keyboard', detail: 'Y', run: () => b.keyboard() },
         { label: 'Ladda om sidan', icon: 'reload', run: away(() => b.reload()) },
+        { label: 'Wi-Fi', icon: 'wifi', run: away(() => b.settings('wifi')) },
         { label: 'Stäng av TV:n', icon: 'power', run: () => b.cec('tv_off'), disabled: !tv },
       ],
     };

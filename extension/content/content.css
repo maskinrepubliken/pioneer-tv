@@ -62,6 +62,12 @@ html.pioneertv-bigscreen, html.pioneertv-bigscreen body { overflow: hidden !impo
   margin: 0 !important; padding: 0 !important; z-index: 2147482000 !important; background: #000 !important;
 }
 .pioneertv-bigscreen-target video { width: 100% !important; height: 100% !important; object-fit: contain !important; }
+/* A player filling the screen (pinned here, the browser's fullscreen, or
+   our own player's): square, for a site's round corners on it showed its
+   paper in the TV's corners. */
+.pioneertv-bigscreen-target, .pioneertv-bigscreen-target :has(video), .pioneertv-bigscreen-target video,
+:fullscreen, :fullscreen :has(video), :fullscreen video,
+html.pioneertv-ownplayer :has(> video), html.pioneertv-ownplayer video { border-radius: 0 !important; }
 
 /* ---- keyboard ---- */
 /* A card clear of the screen's edges, like the menu: the TV crops the

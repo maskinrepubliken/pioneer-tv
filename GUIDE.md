@@ -1298,8 +1298,11 @@ The tabs:
   tests and trace), Kontroller.
 - **Anslutet.** Bluetooth (each device a row whose A does what it needs:
   para, anslut, koppla från; and whether paired pads are called up by
-  themselves), Wi-Fi (the network, then the networks in range: A joins
-  one, a locked one asks for its password in a row below), Tjänster
+  themselves), Wi-Fi (also from Meny: the network, then the networks in
+  range: A joins one the box knows or an open one, and takes a locked one
+  it does not know down to Spara ett nätverk, its name filled in, where
+  Spara och anslut saves and joins it; Sparade nätverk at the foot, to
+  forget), Tjänster
   (Tailscale; RomM and Jellyfin, each whether it answers and takes the key
   (`GET /api/services`), its address and its API key, as a password: an
   empty field keeps the key set before).
