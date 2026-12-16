@@ -289,6 +289,13 @@ window.PioneerTV = window.PioneerTV || {};
       }
     },
 
+    // Something open over the page that Escape may close: a dialog or a
+    // modal layer, shown.
+    dialogOpen() {
+      return [...document.querySelectorAll('dialog[open], [aria-modal="true"], [role="dialog"], [role="alertdialog"]')]
+        .some((d) => this.isVisible(d) && d.getBoundingClientRect().width > 0);
+    },
+
     // Key releases matter too: a page that acts on keyup would otherwise see
     // half of every press we consumed.
     _eaten: new Set(),
@@ -310,6 +317,23 @@ window.PioneerTV = window.PioneerTV || {};
     },
 
     init() {
+      // A short B on a site's page (Cineasterna) goes back, as it does on
+      // our own, when the page did nothing with it: no field or control
+      // left, nothing open that it closes (a dialog seen before the page
+      // heard the key), no video's panel (webvideo.js eats it first).
+      if (window === window.top) {
+        let open = false;
+        // Seen before the page and onKeyDown hear the key (a short B leaves a field).
+        window.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape') open = this.dialogOpen() || !!this.engaged || this.isTextField(document.activeElement);
+        }, true);
+        window.addEventListener('keydown', (e) => {
+          if (e.key !== 'Escape' || e.repeat || e.defaultPrevented || open || !(e.isTrusted || e.pioneertvPad)) return;
+          if (document.documentElement.classList.contains('pioneertv-own')) return;
+          if (document.fullscreenElement || !M.bridge) return;
+          M.bridge.back();
+        });
+      }
       window.addEventListener('keydown', (e) => this.onKeyDown(e), true);
       window.addEventListener('keyup', (e) => this.onKeyUp(e), true);
       document.addEventListener('focusin', (e) => {

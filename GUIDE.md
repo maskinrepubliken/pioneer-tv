@@ -38,7 +38,7 @@ what was learned on the way.
 | --- | --- |
 | D-pad, left stick | Move focus (arrow keys) |
 | A / Cross | Select (Enter) |
-| B / Circle | Escape: closes an overlay, releases an engaged slider, leaves a text field. Hold: one page back |
+| B / Circle | Escape: closes an overlay, releases an engaged slider, leaves a text field; on a site with nothing of that open (spatial-nav.js), one page back. Hold: one page back |
 | X / Square | The filled button, wherever there is one: on the box's pages (Spela, Blanda allt, Försök igen, the settings page's Sök efter enheter), the overlay's menus (Spara läge, the media panel's play) and the on-screen keyboard (OK); unmarked (one learns it), the browse page's legend says it. Elsewhere play, pause (Space) or the page's own use. Hold: undo (Ctrl+Z), e.g. what X took off a list |
 | Y / Triangle | On-screen keyboard (on a pad without Home, hold: quick menu) |
 | L1, R1 | TV volume down, up (CEC, repeats while held). Both held together: mute, once (`VolumeChord` in actions.py; either alone waits 90 ms for the other, so a chord moves the volume no step first) |
