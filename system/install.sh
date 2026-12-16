@@ -40,7 +40,10 @@ echo "== board: $MODEL ($MODE)"
 # Packages are installed when missing, never upgraded here: an install runs
 # on every update that touches this script, and pulling a new Chromium (about
 # 170 MB) over the box's Wi-Fi made a one-line change take most of an hour.
-# Upgrades happen at night instead (pioneer-tv-upgrade.timer, upgrade.sh).
+# Nothing upgrades them by itself either: a new Chromium restarted the screen
+# in the middle of a film (the nightly timer of before, caught up in the
+# evening after a night offline). Upgrade by hand: sudo apt-get install
+# --only-upgrade chromium libwidevinecdm0, then restart pioneer-tv-display.
 REQUIRED="labwc wlr-randr mpv python3-gi gir1.2-gtk-4.0 gir1.2-webkit-6.0 gir1.2-gtk4layershell-1.0 seatd v4l-utils bluez python3 python3-evdev python3-aiohttp python3-pil rsync git curl pipewire pipewire-pulse wireplumber pipewire-alsa fonts-noto-core"
 missing_required() { for p in $REQUIRED; do dpkg -s "$p" >/dev/null 2>&1 || return 0; done; return 1; }
 
@@ -51,9 +54,9 @@ FREE_MB=$(df -Pm / | awk 'NR==2 {print $4}')
 ROOT_DEV=$(findmnt -n -o SOURCE / || true)
 if [ "$FREE_MB" -lt 1500 ] && [ "${PIONEER_TV_SKIP_APT:-0}" != "1" ]; then
   if ! missing_required; then
-    # Everything is installed already: this run only upgrades (Chromium,
-    # mostly), which needs a fraction of a fresh install's 1.5 GB.
-    echo "warning: only ${FREE_MB} MB free on / (${ROOT_DEV}); upgrading the installed packages anyway." >&2
+    # Everything is installed already: this run installs nothing new, and
+    # needs a fraction of a fresh install's 1.5 GB.
+    echo "warning: only ${FREE_MB} MB free on / (${ROOT_DEV}); carrying on, as every package is installed." >&2
   else
     echo "Only ${FREE_MB} MB free on / (${ROOT_DEV}); the packages need about 1.5 GB." >&2
     echo "If the root filesystem was never expanded, run:" >&2
@@ -130,7 +133,7 @@ mkdir -p "$TARGET" /etc/pioneer-tv "$HOME_DIR/.config"
 rsync -a --delete "$REPO/extension/" "$TARGET/extension/"
 rsync -a --delete "$REPO/daemon/" "$TARGET/daemon/"
 rsync -a "$REPO/system/" "$TARGET/system/"
-chmod +x "$TARGET/system/start-chromium.sh" "$TARGET/system/update.sh" "$TARGET/system/upgrade.sh" "$TARGET/system/chromium-debug.sh" "$TARGET/system/open-launcher.py" "$TARGET/system/build-cores.sh"
+chmod +x "$TARGET/system/start-chromium.sh" "$TARGET/system/update.sh" "$TARGET/system/chromium-debug.sh" "$TARGET/system/open-launcher.py" "$TARGET/system/build-cores.sh"
 mkdir -p /var/lib/pioneer-tv
 [ -f /etc/pioneer-tv/config.toml ] || cp "$REPO/daemon/config.example.toml" /etc/pioneer-tv/config.toml
 # Config migrations: rewrite lines that still carry an old default verbatim.
@@ -252,7 +255,6 @@ mkdir -p /etc/chromium/policies/managed
 cp "$REPO/system/chromium-policies.json" /etc/chromium/policies/managed/pioneer-tv.json
 cp "$REPO/system/pioneer-tv-daemon.service" "$REPO/system/pioneer-tv-display.service" \
    "$REPO/system/pioneer-tv-governor.service" \
-   "$REPO/system/pioneer-tv-upgrade.service" "$REPO/system/pioneer-tv-upgrade.timer" \
    "$REPO/system/pioneer-tv-cores.service" /etc/systemd/system/
 
 echo "$REPO" > /etc/pioneer-tv/repo
@@ -423,7 +425,10 @@ for p in weston libweston-14-0; do
   if dpkg -s "$p" >/dev/null 2>&1; then apt-get purge -y "$p" || echo "warning: could not remove $p" >&2; fi
 done
 systemctl enable pioneer-tv-daemon.service pioneer-tv-display.service
-systemctl enable --now pioneer-tv-upgrade.timer
+# The nightly upgrade of before, gone.
+systemctl disable --now pioneer-tv-upgrade.timer 2>/dev/null || true
+rm -f /etc/systemd/system/pioneer-tv-upgrade.timer /etc/systemd/system/pioneer-tv-upgrade.service
+systemctl daemon-reload
 # The user's service manager (and with it PipeWire) must be up before the display starts.
 loginctl enable-linger "$USER_NAME" || true
 if systemctl --user --machine="$USER_NAME@.host" is-active pipewire >/dev/null 2>&1 || systemctl --user --machine="$USER_NAME@.host" list-units >/dev/null 2>&1; then
