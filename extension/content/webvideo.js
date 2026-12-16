@@ -149,7 +149,10 @@ window.PioneerTV = window.PioneerTV || {};
   // ------------------------------------------------------------ in fullscreen
   function filling(v) {
     const f = document.fullscreenElement;
-    return (f && (f === v || f.contains(v))) || document.documentElement.classList.contains('pioneertv-bigscreen');
+    if ((f && (f === v || f.contains(v))) || document.documentElement.classList.contains('pioneertv-bigscreen')) return true;
+    // A site's own full window, without the browser's fullscreen (Cineasterna's player).
+    const r = v.getBoundingClientRect();
+    return r.width >= innerWidth * 0.95 && r.height >= innerHeight * 0.95;
   }
 
   // The site's own controls, where we know them, are hidden while its video
@@ -159,6 +162,11 @@ window.PioneerTV = window.PioneerTV || {};
     ['svtplay.se', '[data-rt="desktopUi"], [data-rt="top-bar-container"]'],
   ];
   const siteUi = (SITE_UI.find(([host]) => location.hostname === host || location.hostname.endsWith(`.${host}`)) || [])[1];
+  // The browser's own controls on a video (Cineasterna's): they stay up for
+  // as long as the video has the focus, so hidden too while ours are in charge.
+  const native = document.createElement('style');
+  native.textContent = 'html.pioneertv-ownplayer video::-webkit-media-controls { display: none !important; }';
+  (document.head || document.documentElement).appendChild(native);
   if (siteUi) {
     const style = document.createElement('style');
     style.textContent = `${siteUi.split(',').map((sel) => `html.pioneertv-ownplayer ${sel.trim()}`).join(', ')} { opacity: 0 !important; pointer-events: none !important; transition: none !important; }`;

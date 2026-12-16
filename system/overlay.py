@@ -49,7 +49,11 @@ class Overlay:
         Layer.set_keyboard_mode(self.window, Layer.KeyboardMode.NONE)
 
         css = Gtk.CssProvider()
-        css.load_from_string("window { background: transparent; }")
+        # No frame of GTK's own: its round corners and edge showed in the
+        # TV's corners over every window.
+        self.window.set_decorated(False)
+        css.load_from_string("window, window.csd, window.background { background: transparent; border-radius: 0;"
+                             " box-shadow: none; outline: none; border: none; margin: 0; }")
         Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), css, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
 
         content = WebKit.UserContentManager()
