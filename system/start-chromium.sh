@@ -55,6 +55,11 @@ exec > "$LOG" 2>&1
 # could start. Keep only the newest few of each.
 prune() { [ -d "$1" ] && ls -1t "$1" 2>/dev/null | tail -n +$(( $2 + 1 )) | while read -r f; do rm -f "$1/$f"; done; }
 prune "$PROFILE/BrowserMetrics" 3
+# The extension's background worker is run from Chromium's cache of it, and
+# after an update the old one went on running (Cineasterna's login and the
+# tiles' way back were missing until it was reloaded by hand): the cached
+# workers go at every start, and each is read from disk again.
+rm -rf "$PROFILE/Default/Service Worker/ScriptCache"
 prune "$HOME/.config/chromium/Crash Reports/pending" 10
 
 # Clear "restore session" prompts left by hard power cuts.
