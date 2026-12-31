@@ -39,6 +39,7 @@ window.PioneerTV = window.PioneerTV || {};
       }
       if (this.isOpen()) this.close();
       this.target = target;
+      this._was = target && !target.isContentEditable ? target.value : null;
       this.layer = 'letters';
       this.shift = false;
       this.build();
@@ -80,6 +81,11 @@ window.PioneerTV = window.PioneerTV || {};
         setTimeout(() => { for (const t of ['pointerdown', 'mousedown', 'mouseup', 'click']) window.removeEventListener(t, fn, true); }, 400);
       }
       document.documentElement.classList.remove('pioneertv-keyboard-open');
+      // Typed into, as a real keyboard's field says when it is left: a page
+      // that saves on change (the settings') hears of it.
+      const t = this.target;
+      if (t && t.isConnected && this._was != null && t.value !== this._was) t.dispatchEvent(new Event('change', { bubbles: true }));
+      this._was = null;
       M.bridge && M.bridge.emit('keyboard:close');
     },
 
