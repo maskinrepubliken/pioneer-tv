@@ -36,6 +36,7 @@ window.PioneerTV = window.PioneerTV || {};
     const text = el('span', 'tiles-text');
     text.dataset.punch = '';
     text.appendChild(el('span', 'tiles-name', it.label));
+    text.appendChild(el('span', 'tiles-offline', 'Inget nätverk'));
     t.appendChild(text);
     it.el = t;
     return t;
@@ -53,7 +54,7 @@ window.PioneerTV = window.PioneerTV || {};
     text.append(el('span', 'tiles-channel-live', 'Direkt'), el('span', 'tiles-channel-name', it.label));
     const air = el('span', 'tiles-channel-air');
     air.hidden = true;
-    text.appendChild(air);
+    text.append(air, el('span', 'tiles-offline', 'Inget nätverk'));
     t.appendChild(text);
     it.el = t;
     return t;
@@ -114,6 +115,19 @@ window.PioneerTV = window.PioneerTV || {};
     return box;
   }
 
+  // The network the box is on, by name, at the end of the legend; with
+  // none, the sheet says so on every tile too (home.js, .offline).
+  function net() {
+    const s = b.state.status || {};
+    const w = s.wifi || {};
+    const eth = (s.interfaces || []).find((i) => i.name.startsWith('e') && i.addresses.length);
+    const on = s.online !== false;
+    const p = el('span', 'tiles-net' + (on ? ' on' : ''));
+    p.innerHTML = M.icons.html(on && !(w.state === 'connected') && eth ? 'ethernet' : 'wifi');
+    p.append(!on ? 'Inget nätverk' : w.state === 'connected' ? (w.ssid || 'Wi-Fi') : eth ? 'Ethernet' : 'Ansluten');
+    return p;
+  }
+
   function legend(items) {
     const foot = el('footer', 'tiles-legend');
     for (const [keys, text] of items) {
@@ -165,7 +179,9 @@ window.PioneerTV = window.PioneerTV || {};
       middle.appendChild(live);
     }
     middle.appendChild(main);
-    body.append(middle, legend(keys));
+    const foot = legend(keys);
+    foot.appendChild(net());
+    body.append(middle, foot);
     root.append(rail, body);
     return root;
   }
@@ -211,5 +227,5 @@ window.PioneerTV = window.PioneerTV || {};
     return stop;
   }
 
-  M.tiles = { sheet, pills, fitNames, punch, onAir };
+  M.tiles = { sheet, pills, net, fitNames, punch, onAir };
 })(window.PioneerTV);

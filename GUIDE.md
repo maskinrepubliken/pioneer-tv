@@ -226,6 +226,20 @@ devices, with Tailscale doing the authentication. If you instead bind the daemon
 to `0.0.0.0` in `config.toml`, set an access key under System → Fjärråtkomst; non-local
 requests must then carry it (`?token=` once, stored as a cookie).
 
+**The network.** Whether there is one is looked at every five seconds
+(`sysinfo.online`: a route out, no packet sent; `online` in the status)
+and told at once when it changes. With none, the radio listens for the
+saved networks every 20 seconds and joins the preferred one in range
+(`sysinfo.wifi_auto`, main.py's `net_loop`, as Pioneer CD does), so a
+phone's hotspot is joined within moments of being heard; NetworkManager
+itself is told to try a saved network for ever
+(`connection.autoconnect-retries = 0`, install.sh), not give up after four
+tries. The home page names the network at the end of its legend (or says
+Inget nätverk), and with none every tile and channel says Inget nätverk and
+the channels show nothing of what is on. Its Wi-Fi button, like Meny's
+Wi-Fi, listens anew and joins a saved network in range at once
+(`POST /api/wifi/auto`), then lists the networks.
+
 **Back to where one was.** A service's tile (Play, Cineasterna) opens the
 page one was last on there, within a day, rather than its start page:
 background.js keeps each site's last address (not a login page, not a

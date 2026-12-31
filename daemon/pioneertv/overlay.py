@@ -30,9 +30,9 @@ OVERLAY = ("menu", "toast", "saver", "rest")
 # over a channel on its way until it plays in full).
 RELAYS = ("home", "back", "reload", "settings", "keyboard", "navigate", "webvideo", "pagemenu")
 TO_OVERLAY = ("menu", "cover")
-# The panels a page may open alone in the overlay: the home page's Sök, a
-# site's video's panel (B over it, webvideo.js).
-PANELS = ("search", "media")
+# The panels a page may open alone in the overlay: the home page's Sök and
+# Wi-Fi, a site's video's panel (B over it, webvideo.js).
+PANELS = ("search", "wifi", "media")
 # What the overlay's panel for a site's video may ask of it (content/webvideo.js).
 WEBVIDEO_ACTIONS = ("toggle", "seek", "to", "subs")
 

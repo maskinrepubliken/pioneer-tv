@@ -50,8 +50,10 @@ window.PioneerTV = window.PioneerTV || {};
     return { title: 'Sök', note, items, search: true };
   }
 
-  // Wi-Fi, in the menu: the networks in range, the one in use first. A
-  // known or open one joins at A; a locked one the box does not know asks
+  // Wi-Fi, in the menu and from the home page: listening anew, it joins the
+  // preferred saved network in range by itself if none is joined (the
+  // daemon's /api/wifi/auto), then lists the networks, the one in use
+  // first. A known or open one joins at A; a locked one the box does not know asks
   // for its password on the on-screen keyboard (a field of its own, out of
   // sight, as Sök's), then is saved and joined (the settings' /api/wifi).
   const pwForm = document.createElement('form');
@@ -97,7 +99,11 @@ window.PioneerTV = window.PioneerTV || {};
     if (!spec) return;
     spec.note = note('Söker nätverk…');
     let nets = [];
-    try { nets = await api('/api/wifi/networks?rescan=1'); } catch {}
+    try {
+      const r = await api('/api/wifi/auto', {});
+      nets = r.networks;
+      if (r.joined) M.hud.toast(`Ansluten till ${r.joined}`, 'wifi', 3000);
+    } catch {}
     if (!Array.isArray(nets)) nets = [];
     spec.note = nets.length ? null : note('Inga nätverk hittades.');
     spec.items = [
@@ -144,6 +150,7 @@ window.PioneerTV = window.PioneerTV || {};
   // A panel alone, as the home page asks for it (its Sök).
   function panel(name) {
     if (name === 'search') search();
+    if (name === 'wifi') M.hud.menu.open(wifi());
   }
 
   M.mainMenu = { spec, search, panel };

@@ -331,6 +331,9 @@ def daemon(path: str, query: str, method: str) -> tuple[int, str, bytes] | None:
         return js([{"ssid": "Lyresten", "signal": 72, "security": "WPA2", "active": True, "known": True},
                    {"ssid": "Grannen", "signal": 40, "security": "WPA2", "active": False, "known": False},
                    {"ssid": "Cafe", "signal": 25, "security": "", "active": False, "known": False}])
+    if path == "/api/wifi/auto":                    # listened anew; nothing to join (sysinfo.wifi_auto)
+        nets = json.loads(daemon("/api/wifi/networks", "", "GET")[2])
+        return js({"networks": nets, "joined": None})
     if path in ("/api/wifi/connect", "/api/wifi/add"):
         return js({"ok": True, "joined": True, "message": ""})
     if path == "/api/games":

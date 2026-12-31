@@ -28,8 +28,9 @@
   function showOnAir() {
     for (const it of live) { const s = slug(it.url); if (s) M.tiles.onAir(it, onAir[s]); }
   }
+  const online = () => !b.state.status || b.state.status.online !== false;
   async function askOnAir() {
-    if (!live.some((it) => slug(it.url))) return;
+    if (!online() || !live.some((it) => slug(it.url))) return;
     // The box's page is the extension's (the background asks the daemon);
     // in the simulator the daemon serves the page itself.
     const ext = globalThis.chrome && chrome.runtime && chrome.runtime.id;
@@ -59,6 +60,9 @@
       { key: 'search', label: 'Sök', icon: 'search', round: true, run: panel('search') },
       // What Home on the pad opens, with its button's mark.
       { key: 'menu', label: 'Snabbmenyn', icon: 'padHome', round: true, run: () => b.relay('menu') },
+      // Wi-Fi: Meny's list of the networks, which listens anew and joins a
+      // saved one in range at once (overlay/main-menu.js).
+      { key: 'wifi', label: 'Wi-Fi', icon: 'wifi', round: true, run: panel('wifi') },
       { key: 'settings', label: 'Inställningar', icon: 'gear', round: true, run: () => b.settings() },
       { key: 'tv-off', label: 'Stäng av TV:n', icon: 'power', round: true, run: () => b.cec('tv_off') },
     ];
@@ -75,11 +79,21 @@
     requestAnimationFrame(() => M.nav.focus(again, { scroll: false }));
   }
 
-  // The services come with the daemon's config; the status pills follow it.
+  // The services come with the daemon's config; the status pills and the
+  // network follow it. With no network the tiles say so, and the channels
+  // show nothing of what is on (asked again when it is back).
+  let wasOnline = true;
   b.on('state', () => {
     draw();
     const pills = sheet.querySelector('.tiles-pills');
     if (pills) pills.replaceWith(M.tiles.pills());
+    const net = sheet.querySelector('.tiles-net');
+    if (net) net.replaceWith(M.tiles.net());
+    const now = online();
+    sheet.classList.toggle('offline', !now);
+    if (!now) onAir = {};
+    if (now && !wasOnline) askOnAir();
+    wasOnline = now;
   });
   window.addEventListener('resize', () => sheet && M.tiles.fitNames(sheet));
 

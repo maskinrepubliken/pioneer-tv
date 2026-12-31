@@ -21,6 +21,8 @@ from .virtual_input import VirtualInput
 log = logging.getLogger("pioneertv")
 
 STATUS_INTERVAL = 10.0
+NET_CHECK_EVERY = 5.0       # whether there is a network (net_loop)
+NET_SCAN_EVERY = 20.0       # with none, how often the saved ones are listened for
 
 
 async def amain(cfg: dict) -> None:
@@ -107,6 +109,7 @@ async def amain(cfg: dict) -> None:
                 "keyboard_present": pads_mgr.keyboard_present,
                 "cec": {"enabled": cec.enabled, "phys_addr": cec.phys_addr, "tv_power": cec.last_power},
                 "audio": audio,
+                "online": sysinfo.online(),
                 "version": __version__,
                 "git": ver,
                 "page": server.current_url,
@@ -135,6 +138,34 @@ async def amain(cfg: dict) -> None:
             except Exception as exc:
                 log.warning("status failed: %s", exc)
             await asyncio.sleep(STATUS_INTERVAL)
+
+    async def network_changed() -> None:
+        await emit(await status(force=True))
+
+    async def net_loop() -> None:
+        """Whether there is a network, looked at every few seconds and told at
+        once when it changes (the home page marks what needs one). With none,
+        the radio listens for the saved networks often and joins the
+        preferred one in range (sysinfo.wifi_auto), so a phone's hotspot
+        turned on is joined within moments: NetworkManager gives up after a
+        few tries."""
+        was, scanned = None, 0.0
+        while True:
+            try:
+                now = sysinfo.online()
+                if now != was:
+                    if was is not None:
+                        log.info("network: %s", "online" if now else "offline")
+                        await network_changed()
+                    was = now
+                if not now and time.monotonic() - scanned > NET_SCAN_EVERY:
+                    scanned = time.monotonic()
+                    _, joined = await sysinfo.wifi_auto()
+                    if joined:
+                        await network_changed()
+            except Exception as exc:
+                log.warning("network watch: %s", exc)
+            await asyncio.sleep(NET_CHECK_EVERY)
 
     # ------------------------------------------------------------ hooks
     async def system_action(name: str) -> tuple[bool, str]:
@@ -191,6 +222,7 @@ async def amain(cfg: dict) -> None:
         "cec_topology": cec.topology,
         "cec_raw": cec.raw,
         "config_changed": config_changed,
+        "network_changed": network_changed,
     })
 
     async def on_gamepad_change(connected: bool, name: str, label: str | None = None, at_start: bool = False) -> None:
@@ -283,6 +315,7 @@ async def amain(cfg: dict) -> None:
         asyncio.create_task(mouse.run(), name="mouse"),
         asyncio.create_task(cec.monitor(on_remote), name="cec-monitor"),
         asyncio.create_task(status_loop(), name="status"),
+        asyncio.create_task(net_loop(), name="network"),
         asyncio.create_task(bluetooth.reconnect_loop(cfg), name="bt-reconnect"),
         asyncio.create_task(idle.run(), name="idle"),
         asyncio.create_task(server.covers.run_nightly(), name="covers"),

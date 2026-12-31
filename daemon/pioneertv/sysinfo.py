@@ -8,6 +8,7 @@ import logging
 import os
 import re
 import shutil
+import socket
 import time
 
 log = logging.getLogger("pioneertv.sysinfo")
@@ -83,50 +84,104 @@ async def wifi_status() -> dict:
     return info
 
 
-async def wifi_saved() -> list[str]:
-    """The Wi-Fi networks NetworkManager keeps, by name (the box names
-    each by its network: wifi_add, and nmcli's own connect)."""
+def _fields(line: str) -> list[str]:
+    """One line of nmcli -t: fields with : between, a : in a name written \\:."""
+    return [f.replace("\\:", ":").replace("\\\\", "\\") for f in re.split(r"(?<!\\):", line)]
+
+
+async def wifi_saved() -> dict[str, str]:
+    """The Wi-Fi networks NetworkManager keeps: {the network's name (SSID):
+    the saved connection's name}. The two may differ (a phone's hotspot
+    saved as "Katrins telefon")."""
     rc, out = await run("nmcli", "-t", "-f", "NAME,TYPE", "connection", "show", timeout=15)
     if rc != 0:
-        return []
-    return sorted({line.rsplit(":", 1)[0].replace("\\:", ":") for line in out.splitlines()
-                   if line.endswith(":802-11-wireless")}, key=str.casefold)
+        return {}
+    found = {}
+    for f in map(_fields, out.splitlines()):
+        if len(f) == 2 and f[1] == "802-11-wireless":
+            _, ssid = await run("nmcli", "-g", "802-11-wireless.ssid", "connection", "show", "id", f[0], timeout=15)
+            found[ssid.strip().replace("\\:", ":") or f[0]] = f[0]
+    return found
 
 
 async def wifi_networks(rescan: bool = False) -> list[dict]:
     """The networks in range, each {ssid, signal, security, active, known}:
-    known, kept by the box, joins without a password."""
+    known, kept by the box, joins without a password. With rescan the radio
+    listens anew first: a phone's hotspot just turned on is not in the old
+    list."""
     if rescan:
         await run("nmcli", "device", "wifi", "rescan", timeout=15)
-        await asyncio.sleep(2)
-    rc, out = await run("nmcli", "-t", "-f", "ACTIVE,SSID,SIGNAL,SECURITY", "device", "wifi", "list")
+        await asyncio.sleep(4)
+    rc, out = await run("nmcli", "-t", "-f", "IN-USE,SSID,SIGNAL,SECURITY", "device", "wifi", "list", "--rescan", "no")
     nets: dict[str, dict] = {}
     if rc != 0:
         return []
-    for line in out.splitlines():
-        parts = line.split(":")
-        if len(parts) < 4 or not parts[1]:
-            continue
-        ssid = parts[1]
+    for f in map(_fields, out.splitlines()):
+        if len(f) != 4 or not f[1]:
+            continue                    # a hidden network has no name to show
         try:
-            signal = int(parts[2])
+            signal = int(f[2])
         except ValueError:
             signal = 0
-        cur = nets.get(ssid)
-        if cur is None or signal > cur["signal"]:
-            nets[ssid] = {"ssid": ssid, "signal": signal, "security": parts[3], "active": parts[0] == "yes"}
-    saved = set(await wifi_saved())
+        net = {"ssid": f[1], "signal": signal, "security": "" if f[3] in ("", "--") else f[3], "active": f[0] == "*"}
+        cur = nets.get(net["ssid"])
+        if cur is None or net["active"] or (signal > cur["signal"] and not cur["active"]):
+            nets[net["ssid"]] = net
+    saved = await wifi_saved()
     for n in nets.values():
         n["known"] = n["ssid"] in saved
-    return sorted(nets.values(), key=lambda n: (-int(n["active"]), -n["signal"]))
+    return sorted(nets.values(), key=lambda n: (not n["active"], not n["known"], -n["signal"], n["ssid"].casefold()))
 
 
 async def wifi_connect(ssid: str, password: str | None) -> tuple[bool, str]:
+    """Join a network: a saved one as it is saved, another with its
+    password (none for an open one)."""
+    saved = await wifi_saved()
+    if not password and ssid in saved:
+        rc, out = await run("nmcli", "connection", "up", "id", saved[ssid], timeout=60)
+        return rc == 0, out.strip()
     cmd = ["nmcli", "device", "wifi", "connect", ssid]
     if password:
         cmd += ["password", password]
-    rc, out = await run(*cmd, timeout=45)
+    rc, out = await run(*cmd, timeout=60)
+    if rc == 0:
+        await run("nmcli", "connection", "modify", "id", ssid, "connection.autoconnect-retries", "0", timeout=15)
     return rc == 0, out.strip()
+
+
+def online() -> bool:
+    """Whether there is a way out to the internet at all (Wi-Fi, a phone's
+    over USB): a route, not a test of it (no packet is sent)."""
+    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    try:
+        s.connect(("1.1.1.1", 53))
+        return True
+    except OSError:
+        return False
+    finally:
+        s.close()
+
+
+async def wifi_auto() -> tuple[list[dict], str | None]:
+    """Listen anew and, if no Wi-Fi is joined, join the saved network in
+    range that is preferred (its priority, then the strongest): a phone's
+    hotspot that has just turned up. NetworkManager would too, but gives a
+    network up after a few tries. Returns (the networks, the one joined)."""
+    nets = await wifi_networks(rescan=True)
+    if any(n["active"] for n in nets):
+        return nets, None
+    saved = await wifi_saved()
+    async def rank(n: dict) -> tuple[int, int]:
+        _, prio = await run("nmcli", "-g", "connection.autoconnect-priority", "connection", "show", "id", saved[n["ssid"]], timeout=15)
+        prio = prio.strip()
+        return (int(prio) if prio.lstrip("-").isdigit() else 0, n["signal"])
+    here = [(await rank(n), n) for n in nets if n["known"]]
+    for _, n in sorted(here, key=lambda x: x[0], reverse=True):
+        rc, _ = await run("nmcli", "connection", "up", "id", saved[n["ssid"]], timeout=60)
+        if rc == 0:
+            log.info("wifi: joined %s by itself", n["ssid"])
+            return await wifi_networks(rescan=False), n["ssid"]
+    return nets, None
 
 
 async def wifi_forget(ssid: str) -> tuple[bool, str]:
@@ -140,7 +195,8 @@ async def wifi_add(ssid: str, password: str | None, hidden: bool = False, priori
         return False, "no SSID"
     await run("nmcli", "connection", "delete", "id", ssid, timeout=15)  # replace an old profile of the same name
     cmd = ["nmcli", "connection", "add", "type", "wifi", "con-name", ssid, "ifname", "wlan0", "ssid", ssid,
-           "connection.autoconnect", "yes", "connection.autoconnect-priority", str(int(priority))]
+           "connection.autoconnect", "yes", "connection.autoconnect-priority", str(int(priority)),
+           "connection.autoconnect-retries", "0"]
     if password:
         cmd += ["wifi-sec.key-mgmt", "wpa-psk", "wifi-sec.psk", password]
     if hidden:

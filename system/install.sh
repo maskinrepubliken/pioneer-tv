@@ -293,9 +293,12 @@ fi
 # streaming; keep the radio awake. Applies to every Wi-Fi connection.
 if [ -d /etc/NetworkManager ]; then
   mkdir -p /etc/NetworkManager/conf.d
-  printf '[connection]\nwifi.powersave = 2\n' > /etc/NetworkManager/conf.d/90-pioneer-tv-wifi.conf
-  for c in $(nmcli -t -f NAME,TYPE connection show 2>/dev/null | awk -F: '$2 ~ /wireless/ {print $1}'); do
-    nmcli connection modify "$c" 802-11-wireless.powersave 2 2>/dev/null || true
+  # A network is tried again for ever, not given up after four tries (a
+  # phone's hotspot off for a while); the daemon listens for the saved ones
+  # often besides (main.py, net_loop).
+  printf '[connection]\nwifi.powersave = 2\nconnection.autoconnect-retries = 0\n' > /etc/NetworkManager/conf.d/90-pioneer-tv-wifi.conf
+  nmcli -t -f NAME,TYPE connection show 2>/dev/null | awk -F: '$2 ~ /wireless/ {print $1}' | while IFS= read -r c; do
+    nmcli connection modify "$c" 802-11-wireless.powersave 2 connection.autoconnect-retries 0 2>/dev/null || true
   done
   iw dev wlan0 set power_save off 2>/dev/null || true
   # A phone sharing its internet over USB (Android's USB-internetdelning:

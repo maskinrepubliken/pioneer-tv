@@ -143,6 +143,7 @@ class Daemon:
         self.ui = {"auto_keyboard": True, "volume_toast": True, "screensaver": "labyrint"}
         self.pad = "gron"
         self.tv = "on"
+        self.online = True          # the box's network (Nätverk av / på)
         self.saver = False
         self.page = ""
         # music (audio.py)
@@ -168,9 +169,11 @@ class Daemon:
     def status(self) -> dict:
         pads = [{"name": p["name"], "path": k, "battery": 80 if k == "gron" else 45, **{c: p[c] for c in ("pointer", "accent", "highlight")}}
                 for k, p in PADS.items()]
-        return {"type": "status", "wifi": {"available": True, "state": "connected", "ssid": "Simulatorn", "signal": 78},
+        wifi = {"available": True, "state": "connected", "ssid": "Simulatorn", "signal": 78} if self.online else \
+            {"available": True, "state": "disconnected", "ssid": None, "signal": None}
+        return {"type": "status", "wifi": wifi, "online": self.online,
                 "tailscale": {"installed": True, "state": "running", "ips": ["100.64.0.1"], "dns_name": "pioneer-tv.sim", "peers": []},
-                "interfaces": [{"name": "eth0", "up": True, "addresses": ["192.168.1.40"]}],
+                "interfaces": [],
                 "system": {"hostname": "pioneer-tv (simulator)", "temp_c": 51.2, "throttled": 0, "throttled_now": False, "throttled_ever": False,
                            "mem_total_mb": 921, "mem_available_mb": 400, "uptime_s": 3600, "load1": 0.4, "disk": {"total_mb": 29000, "free_mb": 20000}},
                 "gamepads": pads, "active_pad": PADS[self.pad], "keyboard_present": False,
@@ -546,6 +549,10 @@ class Daemon:
             if path == "/api/sim/tv":
                 self.set_tv("standby" if self.tv == "on" else "on")
                 return {"ok": True, "tv": self.tv}
+            if path == "/api/sim/net":
+                self.online = not self.online
+                self.broadcast(self.status())
+                return {"ok": True, "online": self.online}
             if path == "/api/sim/saver":
                 self.saver_show(not self.saver)
                 return {"ok": True}

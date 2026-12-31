@@ -88,6 +88,25 @@
 .tiles-legend span { display: inline-flex; align-items: center; gap: 0.45em; }
 .tiles-legend i { display: inline-flex; font-size: 0.8em; font-style: normal; color: var(--pioneertv-ink-muted); }
 .tiles-legend .pioneertv-kbd { font-size: 0.75em; }
+/* The network, by name, at the legend's end: a hole filled when there is
+   one (as the pills), the word saying which or that there is none. */
+.tiles-legend .tiles-net { margin-left: auto; gap: 0.5em; color: var(--pioneertv-ink-muted); }
+.tiles-net .pioneertv-icon, .tiles-net svg { width: 1.2em; height: 1.2em; }
+.tiles-net::after {
+  content: ""; order: -1; width: 0.55em; height: 0.55em; border-radius: 50%; border: 0.12em solid var(--pioneertv-ink-faint);
+}
+.tiles-net.on::after { background: var(--pioneertv-surface-forest); border-color: var(--pioneertv-surface-forest); }
+
+/* No network: every tile and channel says so under its name, and what is
+   on the channels is not shown (home.js). */
+.tiles-offline { display: none; }
+.tiles-sheet.offline .tiles-offline {
+  display: block; margin-top: 0.4em;
+  font: 400 0.7em/1 var(--pioneertv-font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--pioneertv-ink-muted);
+}
+.tiles-sheet.offline .tiles-channel .tiles-offline { margin-top: 0.15em; font-size: 0.6em; }
+.tiles-sheet.offline .tiles-art { filter: grayscale(1); }
+.tiles-sheet.offline .tiles-channel-air { display: none; }
 
 /* ---- the live channels: small tiles in a column of their own between the
    buttons and the big tiles, together as tall as the rows of those; each a

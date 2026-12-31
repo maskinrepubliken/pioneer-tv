@@ -73,6 +73,7 @@ class Server:
             ("GET", "/api/wifi/networks", self.api_wifi_networks),
             ("POST", "/api/wifi/connect", self.api_wifi_connect),
             ("GET", "/api/wifi/saved", self.api_wifi_saved),
+            ("POST", "/api/wifi/auto", self.api_wifi_auto),
             ("POST", "/api/wifi/forget", self.api_wifi_forget),
             ("POST", "/api/wifi/add", self.api_wifi_add),
             ("POST", "/api/wifi/compare", self.api_wifi_compare),
@@ -796,7 +797,17 @@ class Server:
         return web.json_response(await sysinfo.wifi_networks(rescan=request.query.get("rescan") == "1"))
 
     async def api_wifi_saved(self, _request: web.Request) -> web.Response:
-        return web.json_response(await sysinfo.wifi_saved())
+        """The saved networks by their connections' names (what Glöm takes)."""
+        return web.json_response(sorted((await sysinfo.wifi_saved()).values(), key=str.casefold))
+
+    async def api_wifi_auto(self, _request: web.Request) -> web.Response:
+        """Listen anew and join the preferred saved network in range, if none
+        is joined (Meny's and the home page's Wi-Fi): {networks, joined}."""
+        nets, joined = await sysinfo.wifi_auto()
+        hook = self.hooks.get("network_changed")
+        if joined and callable(hook):
+            await hook()
+        return web.json_response({"networks": nets, "joined": joined})
 
     async def api_wifi_connect(self, request: web.Request) -> web.Response:
         data = await self._json(request)
